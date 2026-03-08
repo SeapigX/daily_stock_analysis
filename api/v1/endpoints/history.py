@@ -92,6 +92,7 @@ def get_history_list(
                 report_type=item.get("report_type"),
                 sentiment_score=item.get("sentiment_score"),
                 operation_advice=item.get("operation_advice"),
+                current_price=item.get("current_price"),
                 created_at=item.get("created_at")
             )
             for item in result.get("items", [])
@@ -161,18 +162,17 @@ def get_history_detail(
                 }
             )
         
-        # 从 context_snapshot 中提取价格信息
-        current_price = None
+        # 优先使用持久化到 analysis_history 的分析时价格；兼容旧记录回退到 context_snapshot。
+        current_price = result.get("current_price")
         change_pct = None
         context_snapshot = result.get("context_snapshot")
         if context_snapshot and isinstance(context_snapshot, dict):
-            # 尝试从 enhanced_context.realtime 获取
             enhanced_context = context_snapshot.get("enhanced_context") or {}
             realtime = enhanced_context.get("realtime") or {}
-            current_price = realtime.get("price")
+            if current_price is None:
+                current_price = realtime.get("price")
             change_pct = realtime.get("change_pct") or realtime.get("change_60d")
-            
-            # 也尝试从 realtime_quote_raw 获取
+
             if current_price is None:
                 realtime_quote_raw = context_snapshot.get("realtime_quote_raw") or {}
                 current_price = realtime_quote_raw.get("price")

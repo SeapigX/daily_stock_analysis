@@ -55,6 +55,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
             trend_prediction="看多",
             operation_advice="持有",
             analysis_summary="基本面稳健，短期震荡",
+            current_price=1788.66,
         )
 
     def test_save_analysis_history_with_snapshot(self) -> None:
@@ -96,6 +97,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
             self.assertEqual(row.secondary_buy, 120.0)
             self.assertEqual(row.stop_loss, 110.0)
             self.assertEqual(row.take_profit, 150.0)
+            self.assertEqual(row.current_price, 1788.66)
 
     def test_save_analysis_history_without_snapshot(self) -> None:
         """关闭快照保存时不写入 context_snapshot"""
@@ -165,6 +167,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         detail = service.get_history_detail_by_id(record_id)
         self.assertIsNotNone(detail)
         self.assertIsNone(detail.get("model_used"))
+        self.assertEqual(detail.get("current_price"), 1788.66)
 
     def test_history_detail_accepts_dict_raw_result(self) -> None:
         """_record_to_detail_dict should handle dict raw_result without json.loads errors."""
@@ -192,6 +195,28 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         self.assertIsNotNone(detail)
         self.assertIsInstance(detail.get("raw_result"), dict)
         self.assertIsNone(detail.get("model_used"))
+
+    def test_history_list_includes_current_price(self) -> None:
+        """History list payload should include analysis-time current_price."""
+        result = self._build_result()
+
+        saved = self.db.save_analysis_history(
+            result=result,
+            query_id="query_006",
+            report_type="simple",
+            news_content="新闻摘要",
+            context_snapshot=None,
+            save_snapshot=False
+        )
+        self.assertEqual(saved, 1)
+
+        service = HistoryService(self.db)
+        payload = service.get_history_list(stock_code="600519", page=1, limit=10)
+        self.assertEqual(payload.get("total"), 1)
+        items = payload.get("items") or []
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].get("current_price"), 1788.66)
+
 
 
 if __name__ == "__main__":

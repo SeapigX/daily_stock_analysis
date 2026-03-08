@@ -97,6 +97,7 @@ class HistoryService:
                     "report_type": record.report_type,
                     "sentiment_score": record.sentiment_score,
                     "operation_advice": record.operation_advice,
+                    "current_price": record.current_price,
                     "created_at": record.created_at.isoformat() if record.created_at else None,
                 })
             
@@ -216,6 +217,7 @@ class HistoryService:
             "stock_name": record.name,
             "report_type": record.report_type,
             "created_at": record.created_at.isoformat() if record.created_at else None,
+            "current_price": record.current_price,
             "model_used": model_used,
             "analysis_summary": record.analysis_summary,
             "operation_advice": record.operation_advice,
