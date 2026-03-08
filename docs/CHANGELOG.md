@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- 📌 **Analysis-history price snapshot** — each `analysis_history` record now persists `current_price` at analysis time, so history list/detail can show the exact price used when the conclusion was generated.
+
+### Docs
+- 🧭 Added newcomer onboarding guide (`docs/newcomer-onboarding.md`) with repository structure walkthrough, key modules, and PlantUML class/flow diagrams; linked from `README.md` for easier discoverability.
+
 ## [3.4.10] - 2026-03-07
 
 ### Fixed

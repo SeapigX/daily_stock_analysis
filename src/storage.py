@@ -212,6 +212,7 @@ class AnalysisHistory(Base):
     secondary_buy = Column(Float)
     stop_loss = Column(Float)
     take_profit = Column(Float)
+    current_price = Column(Float)  # Snapshot of realtime price when analysis is generated
 
     created_at = Column(DateTime, default=datetime.now, index=True)
 
@@ -238,6 +239,7 @@ class AnalysisHistory(Base):
             'secondary_buy': self.secondary_buy,
             'stop_loss': self.stop_loss,
             'take_profit': self.take_profit,
+            'current_price': self.current_price,
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -428,6 +430,7 @@ class DatabaseManager:
         
         # 创建所有表
         Base.metadata.create_all(self._engine)
+        self._ensure_analysis_history_columns()
 
         self._initialized = True
         logger.info(f"数据库初始化完成: {db_url}")
@@ -502,6 +505,21 @@ class DatabaseManager:
         finally:
             session.close()
     
+    def _ensure_analysis_history_columns(self) -> None:
+        """Ensure new analysis_history columns exist for incremental schema upgrades."""
+        required_columns = {"current_price": "FLOAT"}
+
+        with self._engine.begin() as conn:
+            rows = conn.exec_driver_sql("PRAGMA table_info(analysis_history)").fetchall()
+            existing_columns = {row[1] for row in rows}
+            for column_name, column_type in required_columns.items():
+                if column_name in existing_columns:
+                    continue
+                conn.exec_driver_sql(
+                    f"ALTER TABLE analysis_history ADD COLUMN {column_name} {column_type}"
+                )
+                logger.info("Added missing analysis_history column: %s", column_name)
+
     def has_today_data(self, code: str, target_date: Optional[date] = None) -> bool:
         """
         检查是否已有指定日期的数据
@@ -770,6 +788,7 @@ class DatabaseManager:
             secondary_buy=sniper_points.get("secondary_buy"),
             stop_loss=sniper_points.get("stop_loss"),
             take_profit=sniper_points.get("take_profit"),
+            current_price=getattr(result, "current_price", None),
             created_at=datetime.now(),
         )
 
